@@ -1,18 +1,19 @@
 
 #include <Arduino.h>
-#include "USBAPI.h"
-#include "PluggableUSB.h"
-#include "MIDIUSB.h"
+#include <USBComposite.h>
 
-unsigned long lastTime = 0;
-bool notePlaying = false;
+USBMIDI midi;
+
+const uint8_t testNote = 60;
+
+unsigned long lastChange = 0;
+bool noteIsOn = false;
 
 void setup() {
-    MidiUSB.available();
+    USBComposite.setProductId(0x0031);
+    midi.begin();
 
-    USB_Begin();
-
-    while (!USB_Running()) {
+    while (!USBComposite) {
         delay(5);
     }
 }
@@ -20,27 +21,15 @@ void setup() {
 void loop() {
     unsigned long now = millis();
 
-    if (!notePlaying && now - lastTime >= 1000) {
-        midiEventPacket_t noteOn = {
-            0x09, 0x90, 60, 100
-        };
-
-        MidiUSB.sendMIDI(noteOn);
-        MidiUSB.flush();
-
-        notePlaying = true;
-        lastTime = now;
+    if (!noteIsOn && now - lastChange >= 1000) {
+        midi.sendNoteOn(0, testNote, 100);
+        noteIsOn = true;
+        lastChange = now;
     }
 
-    if (notePlaying && now - lastTime >= 300) {
-        midiEventPacket_t noteOff = {
-            0x08, 0x80, 60, 0
-        };
-
-        MidiUSB.sendMIDI(noteOff);
-        MidiUSB.flush();
-
-        notePlaying = false;
-        lastTime = now;
+    else if (noteIsOn && now - lastChange >= 300) {
+        midi.sendNoteOff(0, testNote, 0);
+        noteIsOn = false;
+        lastChange = now;
     }
 }

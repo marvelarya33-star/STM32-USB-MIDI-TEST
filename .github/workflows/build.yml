@@ -1,11 +1,12 @@
-
 name: Build STM32 USB MIDI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -13,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -26,3 +27,11 @@ jobs:
 
       - name: Build Firmware
         run: pio run
+
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: STM32-USB-MIDI-firmware
+          path: .pio/build/bluepill/firmware.bin
+          if-no-files-found: error
+          retention-days: 30
